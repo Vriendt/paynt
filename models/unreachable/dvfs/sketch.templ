@@ -1,0 +1,40 @@
+// N = 4 identical servers share one frequency policy: a server with load l runs at frequency F{l} (the holes). In a round the servers set
+// their frequencies one after another, then every load changes at random, faster down at a higher frequency. Each server stores its frequency,
+// so in every member two servers that decided with the same load in this round run at the same frequency. The quotient picks the hole value
+// anew in every state, so the servers deciding one after another can disagree.
+dtmc
+
+const double ARRIVE = 0.3;
+
+hole int F0 in {0..2};
+hole int F1 in {0..2};
+hole int F2 in {0..2};
+
+module rounds
+    ph : [0..4] init 1;
+    [decide1] ph = 1 -> (ph'=2);
+    [decide2] ph = 2 -> (ph'=3);
+    [decide3] ph = 3 -> (ph'=4);
+    [decide4] ph = 4 -> (ph'=0);
+    [work] ph = 0 -> (ph'=1);
+endmodule
+
+module server1
+    l1 : [0..2] init 2;
+    f1 : [0..2] init 0;
+    [decide1] l1 = 0 -> (f1'=F0);
+    [decide1] l1 = 1 -> (f1'=F1);
+    [decide1] l1 = 2 -> (f1'=F2);
+    [work] true -> ARRIVE*(1-(0.2+0.6*f1/2)) : (l1'=min(2,l1+1)) + (1-ARRIVE)*(0.2+0.6*f1/2) : (l1'=max(0,l1-1))
+        + 1-ARRIVE*(1-(0.2+0.6*f1/2))-(1-ARRIVE)*(0.2+0.6*f1/2) : true;
+endmodule
+
+module server2 = server1 [l1=l2, f1=f2, decide1=decide2] endmodule
+module server3 = server1 [l1=l3, f1=f3, decide1=decide3] endmodule
+module server4 = server1 [l1=l4, f1=f4, decide1=decide4] endmodule
+
+label "idle" = ph = 1 & l1 = 0 & l2 = 0 & l3 = 0 & l4 = 0;
+
+rewards "energy"
+    [work] true : (1+f1)*(1+f1) + (1+f2)*(1+f2) + (1+f3)*(1+f3) + (1+f4)*(1+f4);
+endrewards

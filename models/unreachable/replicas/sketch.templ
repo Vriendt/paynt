@@ -1,0 +1,46 @@
+// N = 3 replicas of one finite-state controller read the same random input bits. The controller has memory values 0..2, the holes
+// M_m_e give the next memory after reading bit e in memory m, and memory 2 means "accept". The run stops when a majority accepts, which
+// should happen once 2 ones have been read, not earlier. A scheduler runs the replicas one after another on each bit, and a replica may
+// crash (it stops, its memory cleared). In every member all running replicas hold the same memory; the quotient picks the hole value anew
+// for each replica, so running replicas can disagree.
+dtmc
+
+const double ONE = 0.5;
+const double CRASH = 0.05;
+
+hole int M_0_0 in {0..2};
+hole int M_0_1 in {0..2};
+hole int M_1_0 in {0..2};
+hole int M_1_1 in {0..2};
+hole int M_2_0 in {0..2};
+hole int M_2_1 in {0..2};
+
+module input
+    ph : [0..3] init 0;
+    e : [0..1] init 0;
+    ones : [0..2] init 0;
+    [read] ph = 0 & !accept -> ONE : (e'=1) & (ones'=min(2,ones+1)) & (ph'=1) + 1-ONE : (e'=0) & (ph'=1);
+    [stop] ph = 0 & accept -> true;
+    [run1] ph = 1 -> (ph'=2);
+    [run2] ph = 2 -> (ph'=3);
+    [run3] ph = 3 -> (ph'=0);
+endmodule
+
+module replica1
+    m1 : [0..2] init 0;
+    up1 : bool init true;
+    [run1] up1 & m1 = 0 & e = 0 -> 1-CRASH : (m1'=M_0_0) + CRASH : (up1'=false) & (m1'=0);
+    [run1] up1 & m1 = 0 & e = 1 -> 1-CRASH : (m1'=M_0_1) + CRASH : (up1'=false) & (m1'=0);
+    [run1] up1 & m1 = 1 & e = 0 -> 1-CRASH : (m1'=M_1_0) + CRASH : (up1'=false) & (m1'=0);
+    [run1] up1 & m1 = 1 & e = 1 -> 1-CRASH : (m1'=M_1_1) + CRASH : (up1'=false) & (m1'=0);
+    [run1] up1 & m1 = 2 & e = 0 -> 1-CRASH : (m1'=M_2_0) + CRASH : (up1'=false) & (m1'=0);
+    [run1] up1 & m1 = 2 & e = 1 -> 1-CRASH : (m1'=M_2_1) + CRASH : (up1'=false) & (m1'=0);
+    [run1] !up1 -> true;
+endmodule
+
+module replica2 = replica1 [m1=m2, up1=up2, run1=run2] endmodule
+module replica3 = replica1 [m1=m3, up1=up3, run1=run3] endmodule
+
+formula votes = (up1 & m1 = 2 ? 1 : 0) + (up2 & m2 = 2 ? 1 : 0) + (up3 & m3 = 2 ? 1 : 0);
+formula accept = votes > 1;
+label "good" = ph = 0 & accept & ones = 2;

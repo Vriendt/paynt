@@ -90,7 +90,6 @@ def consistent_choice(colored_mdp, choice, path):
   consistent = True
   if coloring[choice]:
     for param, option in coloring[choice]:
-      print(f"IMP: ({param}, {option})")
       if t_path[param] == -1:
         t_path[param] = option
       if t_path[param] != option:

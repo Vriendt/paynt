@@ -1,0 +1,28 @@
+// A machine finishes JOBS = 8 jobs of J = 2 random types with K = 5 tools: a job of type j uses tool T{j} (the holes), and every use may
+// wear the tool; a tool with wear 3 breaks the machine. Every member uses at most J tools, so at most J tools ever wear; the quotient picks
+// the hole value anew for every job, so any combination of the K tools can wear.
+dtmc
+
+const double WEAR = 0.5;
+
+hole int T1 in {1..5};
+hole int T2 in {1..5};
+
+formula broken = w1 = 3 | w2 = 3 | w3 = 3 | w4 = 3 | w5 = 3;
+
+module machine
+    ph : [0..1] init 0;
+    job : [1..2] init 1;
+    done : [0..8] init 0;
+    w1 : [0..3] init 0;
+    w2 : [0..3] init 0;
+    w3 : [0..3] init 0;
+    w4 : [0..3] init 0;
+    w5 : [0..3] init 0;
+    [] ph = 0 & done < 8 & !broken -> 1/2 : (job'=1) & (ph'=1) + 1/2 : (job'=2) & (ph'=1);
+    [] ph = 1 & job = 1 -> WEAR : (w1'=(T1 = 1 ? min(3,w1+1) : w1)) & (w2'=(T1 = 2 ? min(3,w2+1) : w2)) & (w3'=(T1 = 3 ? min(3,w3+1) : w3)) & (w4'=(T1 = 4 ? min(3,w4+1) : w4)) & (w5'=(T1 = 5 ? min(3,w5+1) : w5)) & (done'=done+1) & (ph'=0) + 1-WEAR : (done'=done+1) & (ph'=0);
+    [] ph = 1 & job = 2 -> WEAR : (w1'=(T2 = 1 ? min(3,w1+1) : w1)) & (w2'=(T2 = 2 ? min(3,w2+1) : w2)) & (w3'=(T2 = 3 ? min(3,w3+1) : w3)) & (w4'=(T2 = 4 ? min(3,w4+1) : w4)) & (w5'=(T2 = 5 ? min(3,w5+1) : w5)) & (done'=done+1) & (ph'=0) + 1-WEAR : (done'=done+1) & (ph'=0);
+    [] ph = 0 & (done = 8 | broken) -> true;
+endmodule
+
+label "finished" = done = 8 & !broken;

@@ -1,7 +1,9 @@
+# Tailor-made for thijs/adapted-dt-maze
+
 import paynt.parser.sketch
 import sys
 import z3
-import custom_infeasible
+import custom_v1
 import time
 import random
 import stormpy
@@ -22,8 +24,8 @@ if len(sys.argv) != 2:
 filepath = sys.argv[1]
 print(f"Path: {filepath}")
 
-MODEL_PATH = "models/" + filepath + "/sketch.templ"
-PROPS_PATH = "models/" + filepath + "/sketch.props"
+MODEL_PATH = filepath + "/sketch.templ"
+PROPS_PATH = filepath + "/sketch.props"
 
 DEPTH = 1
 
@@ -111,11 +113,6 @@ def run_start():
     H_ = z3.Int("H")
     #s.add(H_ == 4) #toggle to fail reaching 13 (and 12) (in thijs/adapted-dt-maze)
     #s.add(H_ > 1) #toggle to fail reaching 12 (in thijs/adapted-dt-maze)
-    
-
-    #bfs_run(reached, init, 1)
-    #dfs_run(reached, init, target)
-    #print(f"Reached via preprocessing: {reached}")
 
     # state s is reachable if there is a policy consistent path from init to target trough s
     reachables = [z3.Bool('r_%i' %x) for x in range(n_states)]
@@ -173,6 +170,7 @@ def reachability_constraints(s, reachables, init, target):
           parent_choices = get_parent_choices(state, p)
             
           for parent_choice in parent_choices:
+            print(f"TYPE: {type(coloring)}")
             f = paynt.utils.coloring.choice_formula(coloring, parent_choice, space)
             # If a state is reachable, then at least one of it's parents must be reachable AND the according policy is active (or it has no parents)
             if not z3.is_false(f):
@@ -206,7 +204,6 @@ def get_parent_choices(s, p):
   return choices
     
 
-
 # Extracts a single (!) intial state
 def get_init():
   inits = umdp.initial_states
@@ -229,35 +226,9 @@ def get_position(state):
    return (valuations[state][variable_names.index("x")], valuations[state][variable_names.index("y")])
 
 
-def bfs_run(reached, init, depth):
-  time_bfs = time.time()
-  explored = custom_infeasible.BFS(cmdp, init, depth)
-  print(explored)
-  for i in range(n_states):
-    if explored[i]:
-      reached.add(i)
-  log("bfs_time (depth " + str(depth) + "): " + str(time.time() - time_bfs) + "s (" + str(sum(explored)) + " states reached)\n")
-
-
-def dfs_run(reached, init, target):
-  time_dfs = time.time()
-  pred = custom_infeasible.DFS(cmdp, init, target)
-  print([str(i) + ": " + str(x) for i,x in enumerate(pred)])
-  c = target
-  sum = 0
-  while(pred[c] != -1):
-    sum += 1
-    reached.add(c)
-    print(c)
-    c = pred[c]
-  reached.add(init)
-  log("dfs_time: " + str(time.time() - time_dfs) + "s (" + str(sum) + " states reached)\n")
-
-
 def log(t):
    global log_acc
    log_acc += t
-
    
 def main():
     log("colored MDP: " + str(n_states) + " states, " + str(umdp.nr_choices) + " choices\n")

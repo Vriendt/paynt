@@ -1,0 +1,44 @@
+// A robot in an N x N room senses only which walls are next to it (nine wall configurations), and plays one action per configuration.
+// Moves are deterministic except that a move may fail and the robot stays. Every interior cell looks the same, so a member crosses the
+// interior only along straight lines: most cells, reachable in the quotient, are reached by no member.
+dtmc
+
+const int N = 8;
+const double SLIP = 0.1;
+
+// the action for each wall configuration: 0 north, 1 east, 2 south, 3 west (a move into a wall keeps the robot in place)
+hole int A_SW in {0..3};
+hole int A_S in {0..3};
+hole int A_SE in {0..3};
+hole int A_W in {0..3};
+hole int A_C in {0..3};
+hole int A_E in {0..3};
+hole int A_NW in {0..3};
+hole int A_N in {0..3};
+hole int A_NE in {0..3};
+
+formula north = y = N-1;
+formula south = y = 0;
+formula west = x = 0;
+formula east = x = N-1;
+
+module robot
+    x : [0..N-1] init 0;
+    y : [0..N-1] init 0;
+
+    [] south & west -> 1-SLIP : (x'=max(0,min(N-1,x+(A_SW=1?1:0)-(A_SW=3?1:0)))) & (y'=max(0,min(N-1,y+(A_SW=0?1:0)-(A_SW=2?1:0)))) + SLIP : true;
+    [] south & !west & !east -> 1-SLIP : (x'=max(0,min(N-1,x+(A_S=1?1:0)-(A_S=3?1:0)))) & (y'=max(0,min(N-1,y+(A_S=0?1:0)-(A_S=2?1:0)))) + SLIP : true;
+    [] south & east -> 1-SLIP : (x'=max(0,min(N-1,x+(A_SE=1?1:0)-(A_SE=3?1:0)))) & (y'=max(0,min(N-1,y+(A_SE=0?1:0)-(A_SE=2?1:0)))) + SLIP : true;
+    [] west & !south & !north -> 1-SLIP : (x'=max(0,min(N-1,x+(A_W=1?1:0)-(A_W=3?1:0)))) & (y'=max(0,min(N-1,y+(A_W=0?1:0)-(A_W=2?1:0)))) + SLIP : true;
+    [] !west & !east & !south & !north -> 1-SLIP : (x'=max(0,min(N-1,x+(A_C=1?1:0)-(A_C=3?1:0)))) & (y'=max(0,min(N-1,y+(A_C=0?1:0)-(A_C=2?1:0)))) + SLIP : true;
+    [] east & !south & !north -> 1-SLIP : (x'=max(0,min(N-1,x+(A_E=1?1:0)-(A_E=3?1:0)))) & (y'=max(0,min(N-1,y+(A_E=0?1:0)-(A_E=2?1:0)))) + SLIP : true;
+    [] north & west -> 1-SLIP : (x'=max(0,min(N-1,x+(A_NW=1?1:0)-(A_NW=3?1:0)))) & (y'=max(0,min(N-1,y+(A_NW=0?1:0)-(A_NW=2?1:0)))) + SLIP : true;
+    [] north & !west & !east -> 1-SLIP : (x'=max(0,min(N-1,x+(A_N=1?1:0)-(A_N=3?1:0)))) & (y'=max(0,min(N-1,y+(A_N=0?1:0)-(A_N=2?1:0)))) + SLIP : true;
+    [] north & east -> 1-SLIP : (x'=max(0,min(N-1,x+(A_NE=1?1:0)-(A_NE=3?1:0)))) & (y'=max(0,min(N-1,y+(A_NE=0?1:0)-(A_NE=2?1:0)))) + SLIP : true;
+endmodule
+
+label "goal" = x = N-1 & y = N-1;
+
+rewards "steps"
+    true : 1;
+endrewards
