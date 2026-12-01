@@ -1,7 +1,7 @@
 import paynt.parser.sketch
 import sys
 import z3
-import infeasible
+import t_infeasible
 import time
 import random
 
@@ -29,8 +29,8 @@ nci = umdp.nondeterministic_choice_indices.copy()
 tm = umdp.transition_matrix
 
 log_acc = "\n"
-results = filepath.replace('/','_') + "_results.txt"
-open(results, "w")
+result_file = filepath.replace('/','_') + ".txt"
+open("results/" + result_file, "w")
 
 def run_start():
     init = get_init()
@@ -71,7 +71,7 @@ def run_start():
       else:
         print("REACHED\n")
       s.pop()
-    log(f"UNREACHABLE: {unreachable}")
+    log(f"UNREACHABLE: {unreachable}\n")
     log(str(len(unreachable)) + " unreachable states found\n")
     log("time spent in SMT loop: " + str(time.time() - time_internal) + " s\n")
 
@@ -80,6 +80,7 @@ def reachability_constraints(s, policy, reachables, init, target):
     parents = create_parents_dict(init)
     s.add(reachables[init])
 
+    # in case a model has no target (= -1)
     if target >= 0:
       s.add(reachables[target])
     
@@ -154,7 +155,7 @@ def get_target():
 
 def bfs_run(reached, init, depth):
   time_bfs = time.time()
-  explored = infeasible.BFS(cmdp, init, depth)
+  explored = t_infeasible.BFS(cmdp, init, depth)
   print(explored)
   for i in range(n_states):
     if explored[i]:
@@ -163,7 +164,7 @@ def bfs_run(reached, init, depth):
 
 def dfs_run(reached, init, target):
   time_dfs = time.time()
-  pred = infeasible.DFS(cmdp, init, target)
+  pred = t_infeasible.DFS(cmdp, init, target)
   print([str(i) + ": " + str(x) for i,x in enumerate(pred)])
   c = target
   sum = 0
@@ -176,8 +177,7 @@ def dfs_run(reached, init, target):
   log("dfs_time: " + str(time.time() - time_dfs) + "s (" + str(sum) + " states reached)\n")
 
 def log(t):
-   result = filepath.replace('/','_') + ".txt"
-   with open("results/" + result, "a") as f:
+   with open("results/" + result_file, "a") as f:
       f.write(t)
    global log_acc
    log_acc += t
@@ -196,19 +196,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-"""
-
-PERSONAL NOTES
-- States that can't be reached from init under ANY policy
-- States that can't reach the target under ANY policy
-
-Marked: States that are on a policy consistent path from init to target
-i.e. states that can be reached from init under policy p and that reach target under policy p
-note that the states dashed above can be removed as well, but need SMT computing as well:
-remove either
-  - s.add(reachables[target])
-  - s.add(reachables[init])
-
-"""

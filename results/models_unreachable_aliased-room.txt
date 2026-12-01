@@ -2,6 +2,7 @@ colored MDP: 64 states, 253 choices
 parameter space: 9 parameters, 262144 possible assignments
 
 Checking policy consistent reachability from init to target ...
-UNREACHABLE: {32, 33, 38, 39, 40, 12, 45, 46, 17, 18, 51, 23, 24, 25, 30, 31}16 unreachable states found
-time spent in SMT loop: 0.019299745559692383 s
-overall time: 0.11464190483093262s
+UNREACHABLE: {32, 33, 38, 39, 40, 12, 45, 46, 17, 18, 51, 23, 24, 25, 30, 31}
+16 unreachable states found
+time spent in SMT loop: 0.019037246704101562 s
+overall time: 0.11376190185546875s

@@ -1,0 +1,4 @@
+colored MDP: 32481 states, 84321 choices
+parameter space: 3 parameters, 27 possible assignments
+
+No target state! Checking policy consistent reachability from init ...
